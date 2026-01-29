@@ -1,25 +1,58 @@
-# Nails App
+# Event Manager
 
-Aplicativo mobile de agendamento para salão de unhas, desenvolvido com React Native + Expo para iOS, Android e Web.
+Aplicativo mobile para gerenciamento de shows, apresentações e eventos musicais. Ideal para músicos, bandas, produtores e agentes que precisam organizar sua agenda de apresentações de forma simples e eficiente.
 
 ## Sobre o Projeto
 
-O **Nails App** é uma solução completa para gerenciamento de agendamentos em salões de manicure/pedicure. O aplicativo permite que proprietários e funcionários de salões gerenciem serviços, agendem clientes e sincronizem automaticamente com calendários do dispositivo (Google Calendar, iCloud).
+O **Event Manager** é uma solução completa para profissionais da música que precisam gerenciar suas apresentações. O aplicativo permite cadastrar eventos, controlar locais e artistas, acompanhar pagamentos, registrar custos extras e visualizar relatórios financeiros detalhados.
 
 ### Principais Funcionalidades
 
-- Gerenciamento completo de serviços (criar, editar, excluir)
-- Agendamento de clientes com detecção automática de conflitos
-- Integração com calendários nativos (Google Calendar e iCloud)
-- Filtros de visualização (hoje, próximos, todos os agendamentos)
-- Lembretes automáticos 30 minutos antes do compromisso
-- **Sistema de configurações personalizáveis:**
-  - Horário de funcionamento customizável
-  - Intervalos de slots ajustáveis (15, 30, 45 ou 60 minutos)
-  - Modo escuro/claro
-  - Cadastro de feriados e dias de folga
+#### Gerenciamento de Eventos
+- Cadastro completo de shows e apresentações
+- Informações de data, horário de início e duração
+- Controle de status: confirmado, realizado ou cancelado
+- Valor do cachê com controle de pagamento (pago/pendente)
+- Adição de múltiplos custos extras por evento (viagem, hospedagem, alimentação, etc.)
+- Sincronização automática com o calendário do dispositivo
+
+#### Cadastro de Locais
+- Registro de casas de show, bares, restaurantes e outros estabelecimentos
+- Informações de contato e endereço
+- Histórico de eventos realizados em cada local
+
+#### Cadastro de Artistas
+- Perfis de artistas e bandas
+- Gênero musical e informações de contato
+- Associação rápida ao criar novos eventos
+
+#### Relatórios Mensais Completos
+- **Resumo Geral:** Total de eventos e horas tocadas no mês
+- **Controle Financeiro:**
+  - Receita total do mês
+  - Valores pagos e quantidade de eventos
+  - Valores a receber e quantidade de eventos
+  - Total de custos extras
+  - **Lucro Líquido** (receita - custos) com indicador visual
+- **Rankings:** Locais e artistas mais frequentes
+- **Pendências:** Lista de pagamentos a receber
+- **Custos Detalhados:** Cada custo com nome, valor, data e evento associado
+- **Histórico:** Eventos cancelados com valores não recebidos
+
+#### Dashboard Intuitivo
+- Card do próximo evento confirmado com todas as informações
+- Estatísticas rápidas do mês (eventos e receita)
+- Acesso rápido a todas as funcionalidades
+
+#### Personalização Visual
+- **8 temas de cores** para personalizar o app
+- Modo claro e escuro
 - Interface moderna com Material Design 3
-- Suporte multiplataforma (iOS, Android, Web)
+
+#### Configurações
+- Definição de horário de funcionamento
+- Cadastro de feriados e dias de folga
+- Preferências de tema e cores
 
 ## Tech Stack
 
@@ -36,70 +69,61 @@ O **Nails App** é uma solução completa para gerenciamento de agendamentos em 
 
 ### Data & Storage
 - **AsyncStorage** - Armazenamento local persistente
-- **dayjs** - Manipulação de datas
+- **Day.js** - Manipulação de datas
 - **UUID** - Geração de identificadores únicos
 
-### Integrações & Utilities
+### Integrações
 - **Expo Calendar** - Sincronização com calendários nativos
-- **Expo Notifications** - Suporte a notificações push
-- **@react-native-community/datetimepicker** - Seleção nativa de datas e horários (iOS/Android)
+- **Expo Notifications** - Suporte a notificações
+- **@react-native-community/datetimepicker** - Seleção nativa de datas e horários
 
 ## Estrutura do Projeto
 
 ```
-nails/
-├── App.tsx                          # Componente principal com navegação
-├── src/
-│   ├── screens/                     # Telas da aplicação
-│   │   ├── HomeScreen.tsx          # Tela inicial com menu principal
-│   │   ├── ServicesScreen.tsx       # Listagem e gerenciamento de serviços
-│   │   ├── CreateServiceScreen.tsx  # Formulário de criação/edição de serviços
-│   │   ├── ScheduleScreen.tsx       # Listagem de agendamentos com filtros
-│   │   ├── CreateScheduleScreen.tsx # Formulário de novo agendamento
-│   │   └── SettingsScreen.tsx       # Tela de configurações do sistema
-│   │
-│   ├── components/                  # Componentes reutilizáveis
-│   │   ├── BigButton.tsx           # Botões grandes para ações principais
-│   │   ├── ScreenContainer.tsx      # Container base para telas
-│   │   ├── ServiceCard.tsx         # Card de exibição de serviço
-│   │   ├── AppointmentCard.tsx     # Card de exibição de agendamento
-│   │   ├── TimeSlotPicker.tsx      # Seletor de horários
-│   │   ├── ConfirmDialog.tsx       # Modal de confirmação
-│   │   ├── EmptyState.tsx          # Estado vazio
-│   │   └── LoadingState.tsx        # Indicador de carregamento
-│   │
-│   ├── navigation/
-│   │   └── AppNavigator.tsx        # Configuração de navegação em pilha
-│   │
-│   ├── services/                    # Lógica de negócio e acesso a dados
-│   │   ├── serviceRepository.ts    # CRUD de serviços (AsyncStorage)
-│   │   ├── appointmentRepository.ts # CRUD de agendamentos + detecção de conflitos
-│   │   ├── settingsRepository.ts   # Gerenciamento de configurações do sistema
-│   │   └── calendarService.ts      # Integração com calendários nativos
-│   │
-│   ├── hooks/                       # Custom React Hooks
-│   │   ├── useServices.ts          # Gerenciamento de estado de serviços
-│   │   ├── useAppointments.ts      # Gerenciamento de agendamentos e calendário
-│   │   └── useSettings.ts          # Gerenciamento de configurações do sistema
-│   │
-│   ├── context/                     # Context API
-│   │   └── ThemeContext.tsx        # Gerenciamento de tema claro/escuro
-│   │
-│   ├── storage/
-│   │   └── asyncStorage.ts         # Utilitários de AsyncStorage
-│   │
-│   ├── types/
-│   │   └── index.ts                # Interfaces e tipos TypeScript
-│   │
-│   └── utils/
-│       ├── constants.ts            # Constantes da aplicação
-│       ├── helpers.ts              # Funções utilitárias
-│       ├── theme.ts                # Configuração de tema Material Design 3
-│       └── index.ts                # Exports
+src/
+├── components/              # Componentes reutilizáveis
+│   ├── BigButton.tsx       # Botões grandes para ações principais
+│   ├── ShowCard.tsx        # Card de exibição de evento
+│   ├── VenueCard.tsx       # Card de exibição de local
+│   ├── ArtistCard.tsx      # Card de exibição de artista
+│   ├── ScreenContainer.tsx # Container base para telas
+│   ├── ConfirmDialog.tsx   # Modal de confirmação
+│   ├── EmptyState.tsx      # Estado vazio
+│   └── LoadingState.tsx    # Indicador de carregamento
 │
-├── app.json                         # Configuração do Expo
-├── package.json                     # Dependências e scripts
-└── tsconfig.json                    # Configuração TypeScript
+├── screens/                 # Telas da aplicação
+│   ├── HomeScreen.tsx      # Dashboard com próximo evento e estatísticas
+│   ├── ShowsScreen.tsx     # Listagem de eventos
+│   ├── CreateShowScreen.tsx # Criação de evento (wizard 5 etapas)
+│   ├── VenuesScreen.tsx    # Listagem de locais
+│   ├── CreateVenueScreen.tsx # Criação de local
+│   ├── ArtistsScreen.tsx   # Listagem de artistas
+│   ├── CreateArtistScreen.tsx # Criação de artista
+│   ├── ReportsScreen.tsx   # Relatórios mensais completos
+│   └── SettingsScreen.tsx  # Configurações do sistema
+│
+├── hooks/                   # Custom React Hooks
+│   ├── useShows.ts         # Gerenciamento de eventos
+│   ├── useVenues.ts        # Gerenciamento de locais
+│   ├── useArtists.ts       # Gerenciamento de artistas
+│   └── useSettings.ts      # Gerenciamento de configurações
+│
+├── services/                # Repositórios e serviços
+│   ├── showRepository.ts   # CRUD de eventos
+│   ├── venueRepository.ts  # CRUD de locais
+│   ├── artistRepository.ts # CRUD de artistas
+│   ├── settingsRepository.ts # Configurações do sistema
+│   └── calendarService.ts  # Integração com calendário nativo
+│
+├── context/                 # Context API
+│   └── ThemeContext.tsx    # Gerenciamento de tema e cores
+│
+├── types/                   # Definições TypeScript
+│   └── index.ts            # Interfaces e tipos
+│
+└── utils/                   # Utilitários
+    ├── constants.ts        # Constantes e cores do tema
+    └── helpers.ts          # Funções utilitárias
 ```
 
 ## Como Começar
@@ -116,8 +140,8 @@ nails/
 
 1. Clone o repositório:
 ```bash
-git clone <url-do-repositorio>
-cd nails
+git clone https://github.com/seu-usuario/event-manager.git
+cd event-manager
 ```
 
 2. Instale as dependências:
@@ -143,174 +167,56 @@ npm run ios
 npm run web
 ```
 
-## Regras de Negócio
+## Fluxo de Criação de Evento
 
-### Horário de Funcionamento
-- **Horário padrão:** 8:00 - 18:00 (configurável)
-- **Intervalos:** 15, 30, 45 ou 60 minutos (configurável)
-- **Cálculo automático:** Horário de término baseado na duração do serviço
-- **Feriados:** Dias marcados como feriado bloqueiam agendamentos automaticamente
+O cadastro de eventos segue um wizard intuitivo de 5 etapas:
 
-### Agendamentos
-- Detecção automática de conflitos (evita dupla marcação)
-- Validação de data (apenas hoje ou datas futuras)
-- Nome do cliente obrigatório
-- Duração definida pelo serviço selecionado
-- Horários respeitam as configurações personalizadas do sistema
-- Feriados cadastrados bloqueiam completamente o dia
+1. **Informações Básicas** - Título e descrição do evento
+2. **Local** - Seleção do estabelecimento (ou cadastro rápido)
+3. **Artista** - Seleção do artista/banda (ou cadastro rápido)
+4. **Custos** - Adição de custos extras (viagem, hospedagem, etc.)
+5. **Confirmação** - Revisão de todas as informações antes de salvar
 
-### Armazenamento
-- Dados armazenados localmente no dispositivo
-- Persistência via AsyncStorage
-- Registros com timestamp (criação/atualização)
-- Arquitetura preparada para integração com API REST
+## Temas de Cores
 
-## Padrões Técnicos Utilizados
+O app oferece 8 opções de cores para personalização:
+
+| Cor | Nome | Código |
+|-----|------|--------|
+| Escuro | Dark | #212121 |
+| Rosa | Pink | #E91E63 |
+| Azul | Blue | #2196F3 |
+| Verde | Green | #4CAF50 |
+| Vermelho | Red | #F44336 |
+| Laranja | Orange | #FF5722 |
+| Marrom | Brown | #795548 |
+| Cinza | Grey | #9E9E9E |
+
+## Padrões Técnicos
 
 ### Repository Pattern
-- Abstração de acesso a dados para serviços e agendamentos
-- Preparado para fácil integração com API
-- Classes `LocalServiceRepository` e `LocalAppointmentRepository`
+- Abstração de acesso a dados para todas as entidades
+- Classes separadas para shows, venues, artists e settings
+- Preparado para integração com API REST
 
 ### Custom Hooks
-- `useServices()` - Gerencia estado e operações de serviços
-- `useAppointments()` - Gerencia agendamentos, conflitos e sincronização de calendário
-- `useSettings()` - Gerencia configurações do sistema (horários, slots, tema, feriados)
+- `useShows()` - Gerencia eventos com filtros e estatísticas
+- `useVenues()` - Gerencia locais
+- `useArtists()` - Gerencia artistas
+- `useSettings()` - Gerencia configurações do sistema
 
 ### TypeScript-First
 - Modo strict habilitado
-- Definições completas de interfaces
+- Interfaces completas para todas as entidades
 - DTOs para operações de criação/atualização
-- Parâmetros de navegação type-safe
-
-## Módulo de Configurações
-
-O aplicativo possui um sistema completo de configurações personalizáveis que permite adaptar o funcionamento do salão às necessidades específicas.
-
-### Funcionalidades de Configuração
-
-#### 1. Horário de Funcionamento Personalizável
-- Interface com **time picker nativo** (estilo alarme)
-- Configuração separada para:
-  - **Hora de Início:** Define quando o salão abre
-  - **Hora de Término:** Define quando o salão fecha
-- **Validação inteligente:** Impede horário de início posterior ao de término
-- **Plataforma específica:**
-  - iOS: Picker estilo spinner com diálogo de confirmação
-  - Android: Picker nativo com aplicação imediata
-- Horários aplicam-se automaticamente a todos os agendamentos
-
-#### 2. Intervalos de Slots Configuráveis
-- **Opções disponíveis:**
-  - 15 minutos
-  - 30 minutos (padrão)
-  - 45 minutos
-  - 1 hora
-- **Interface:** Botões segmentados para seleção rápida
-- **Aplicação imediata:** Novos agendamentos usam o intervalo configurado
-- **Preserva agendamentos existentes:** Mudanças não afetam agendamentos já marcados
-
-#### 3. Tema Claro/Escuro
-- **Switch simples** para alternar entre temas
-- **Persistente:** Configuração salva e carregada automaticamente
-- **Adaptação completa:**
-  - Background, superfícies e textos
-  - Cards e componentes
-  - Headers de navegação
-  - Ícones e bordas
-- **Material Design 3:** Cores e elevações otimizadas para ambos os modos
-
-#### 4. Cadastro de Feriados
-- **Seleção via calendário nativo**
-- **Diferenças por plataforma:**
-  - **Android:** Seleção e cadastro automático ao escolher data
-  - **iOS:** Diálogo com prévia da data e botão de confirmação
-- **Visualização:** Chips organizados com data formatada (DD/MM/YYYY)
-- **Remoção:** Toque no X do chip com confirmação
-- **Bloqueio automático:**
-  - Feriados não aparecem como opções de agendamento
-  - Tela de seleção exibe aviso "(Feriado)" e desabilita o botão
-  - Mensagem "Sem atendimento neste dia"
-- **Validação:** Apenas datas futuras podem ser cadastradas
-
-### Arquitetura das Configurações
-
-#### Repository Pattern
-```typescript
-LocalSettingsRepository
-├── getSettings() - Carrega configurações ou retorna padrões
-├── updateSettings() - Atualiza configurações específicas
-├── addHoliday() - Adiciona feriado com verificação de duplicatas
-├── removeHoliday() - Remove feriado específico
-├── isHoliday() - Verifica se data é feriado
-└── resetToDefaults() - Restaura configurações de fábrica
-```
-
-#### Custom Hook
-```typescript
-useSettings()
-├── settings - Estado atual das configurações
-├── loading - Estado de carregamento
-├── error - Mensagens de erro
-├── updateBusinessHours() - Atualiza horários com validação
-├── updateTimeSlotInterval() - Atualiza intervalo de slots
-├── updateTheme() - Altera tema
-├── addHoliday() - Adiciona feriado
-├── removeHoliday() - Remove feriado
-├── isHoliday() - Verifica feriado
-└── resetToDefaults() - Reset completo
-```
-
-#### Theme Context
-```typescript
-ThemeContext
-├── theme - Tema atual (light/dark)
-├── themeMode - Modo atual ('light' | 'dark')
-├── toggleTheme() - Alterna entre temas
-└── setThemeMode() - Define tema específico
-```
-
-### Configurações Padrão
-
-```typescript
-{
-  businessHours: {
-    start: 8,  // 8:00
-    end: 18    // 18:00
-  },
-  timeSlotInterval: 30,  // 30 minutos
-  theme: 'light',
-  holidays: []
-}
-```
-
-### Persistência
-
-- **Armazenamento:** AsyncStorage local
-- **Chave:** `@nails/settings`
-- **Formato:** JSON serializado
-- **Timestamps:** `createdAt` e `updatedAt` para auditoria
-- **Fallback:** Retorna configurações padrão em caso de erro
-
-### Integração com Agendamentos
-
-As configurações afetam diretamente o sistema de agendamentos:
-
-1. **Geração de Slots:** Função `generateTimeSlotsWithSettings()` usa configurações dinâmicas
-2. **Horários Disponíveis:** Baseados em `businessHours.start` e `businessHours.end`
-3. **Intervalos:** Respeitam `timeSlotInterval` configurado
-4. **Feriados:** Datas em `holidays[]` retornam slots vazios (bloqueio automático)
-5. **Validação:** Impede agendamentos fora do horário ou em feriados
+- Navegação type-safe
 
 ## Integrações
 
 ### Calendário Nativo
-- Seleção automática de calendário por plataforma:
-  - **iOS:** Calendário padrão/iCloud
-  - **Android:** Google Calendar
-- Gerenciamento de permissões
-- Criação automática de eventos com lembretes de 30 minutos
-- Exclusão de eventos ao cancelar agendamento
+- Sincronização automática com Google Calendar (Android) e iCloud (iOS)
+- Eventos criados aparecem no calendário do dispositivo
+- Gerenciamento automático de permissões
 
 ### Permissões Necessárias
 
@@ -319,87 +225,16 @@ As configurações afetam diretamente o sistema de agendamentos:
 - `WRITE_CALENDAR`
 
 **iOS:**
-- Descrição de acesso ao calendário configurada no app.json
-
-## Fluxo do Usuário
-
-1. **Tela Inicial** → Escolher "Agendamentos", "Serviços" ou "Configurações"
-
-2. **Fluxo de Serviços:**
-   - Visualizar todos os serviços
-   - Criar novo serviço
-   - Editar serviço existente
-   - Excluir serviço
-
-3. **Fluxo de Agendamentos:**
-   - Visualizar agendamentos (filtrado por: hoje/próximos/todos)
-   - Criar novo agendamento:
-     - Nome do cliente → Serviço → Data → Horário → Confirmar
-   - Evento de calendário criado automaticamente
-   - Excluir agendamento com confirmação
-   - Sistema respeita horários configurados e bloqueia feriados
-
-4. **Fluxo de Configurações:**
-   - **Horário de Funcionamento:**
-     - Ajustar hora de início (time picker nativo)
-     - Ajustar hora de término (time picker nativo)
-     - Validação automática (início < término)
-   - **Intervalo dos Slots:**
-     - Escolher entre 15, 30, 45 ou 60 minutos
-     - Atualização imediata nos agendamentos
-   - **Modo Escuro:**
-     - Ativar/desativar tema escuro
-     - Cores adaptadas automaticamente em toda a interface
-   - **Feriados:**
-     - Adicionar feriados via calendário nativo
-     - Visualizar feriados cadastrados
-     - Remover feriados com confirmação
-     - Agendamentos bloqueados automaticamente em feriados
-
-## Tema e Cores
-
-- **Cor Primária:** #E91E63 (Rosa - típico para apps de salão de beleza)
-- **Cor Secundária:** #9C27B0 (Roxo)
-- **Temas:** Material Design 3 com suporte a modo claro e escuro
-
-### Tema Claro
-- Background: #FAFAFA
-- Surface: #FFFFFF
-- Text: #212121
-
-### Tema Escuro
-- Background: #121212
-- Surface: #1E1E1E
-- Text: #E0E0E0
-- Elevações com diferentes níveis de cinza para profundidade visual
+- Acesso ao calendário (configurado no app.json)
 
 ## Scripts Disponíveis
 
 ```bash
-npm start      # Inicia o servidor de desenvolvimento Expo
+npm start       # Inicia o servidor de desenvolvimento Expo
 npm run android # Executa no Android
-npm run ios    # Executa no iOS
-npm run web    # Executa no navegador
+npm run ios     # Executa no iOS
+npm run web     # Executa no navegador
 ```
-
-## Futuras Melhorias Planejadas
-
-- [ ] Integração com API REST (backend)
-- [ ] Autenticação de usuários
-- [ ] Notificações push para lembretes
-- [ ] Dashboard com estatísticas
-- [ ] Gestão de múltiplos profissionais
-- [ ] Sistema de pagamentos
-- [ ] Histórico de clientes
-- [ ] Exportação de relatórios
-
-## Contribuindo
-
-1. Fork o projeto
-2. Crie uma branch para sua feature (`git checkout -b feature/NovaFuncionalidade`)
-3. Commit suas mudanças (`git commit -m 'Adiciona nova funcionalidade'`)
-4. Push para a branch (`git push origin feature/NovaFuncionalidade`)
-5. Abra um Pull Request
 
 ## Licença
 
