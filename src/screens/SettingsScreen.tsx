@@ -1,6 +1,6 @@
 // ============================================
 // TELA DE CONFIGURAÇÕES
-// Permite configurar horários, slots, tema e feriados
+// Permite configurar tema e datas indisponíveis
 // ============================================
 
 import React, { useState } from 'react';
@@ -11,131 +11,80 @@ import {
   Switch,
   Divider,
   Button,
-  SegmentedButtons,
   Portal,
   Dialog,
   Chip,
 } from 'react-native-paper';
+import { useNavigation } from '@react-navigation/native';
+import type { StackNavigationProp } from '@react-navigation/stack';
 import { ScreenContainer, LoadingState } from '../components';
 import { useSettings } from '../hooks/useSettings';
+import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../context/ThemeContext';
-import type { TimeSlotInterval, ThemeColor } from '../types';
+import type { ThemeColor, RootStackParamList } from '../types';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import dayjs from 'dayjs';
 import { THEME_COLORS } from '../utils/constants';
 
+type SettingsNav = StackNavigationProp<RootStackParamList, 'Settings'>;
+
 export const SettingsScreen: React.FC = () => {
-  const { settings, loading, updateBusinessHours, addHoliday, removeHoliday } = useSettings();
+  const navigation = useNavigation<SettingsNav>();
+  const { settings, loading, addUnavailableDate, removeUnavailableDate } = useSettings();
   const { themeMode, themeColor, toggleTheme, setThemeColor } = useTheme();
+  const { signOut } = useAuth();
 
   // Estados locais para diálogos
-  const [showStartTimeDialog, setShowStartTimeDialog] = useState(false);
-  const [showEndTimeDialog, setShowEndTimeDialog] = useState(false);
-  const [showHolidayPicker, setShowHolidayPicker] = useState(false);
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const [selectedDate, setSelectedDate] = useState(new Date());
-
-  // Estados para o time picker
-  const [tempStartTime, setTempStartTime] = useState(new Date());
-  const [tempEndTime, setTempEndTime] = useState(new Date());
 
   if (loading || !settings) {
     return <LoadingState />;
   }
 
-  // Inicializa os time pickers com os valores atuais
-  const initStartTimePicker = () => {
-    const date = new Date();
-    date.setHours(settings.businessHours.start, 0, 0, 0);
-    setTempStartTime(date);
-    setShowStartTimeDialog(true);
-  };
-
-  const initEndTimePicker = () => {
-    const date = new Date();
-    date.setHours(settings.businessHours.end, 0, 0, 0);
-    setTempEndTime(date);
-    setShowEndTimeDialog(true);
-  };
-
-  const handleConfirmStartTime = async () => {
-    const startHour = tempStartTime.getHours();
-    const endHour = settings.businessHours.end;
-
-    if (startHour >= endHour) {
-      Alert.alert('Erro', 'Horário de início deve ser antes do horário de término');
-      return;
-    }
-
-    const result = await updateBusinessHours(startHour, endHour);
-    if (result.success) {
-      setShowStartTimeDialog(false);
-      Alert.alert('Sucesso', 'Horário de início atualizado!');
-    } else {
-      Alert.alert('Erro', result.error || 'Erro ao atualizar horário');
-    }
-  };
-
-  const handleConfirmEndTime = async () => {
-    const startHour = settings.businessHours.start;
-    const endHour = tempEndTime.getHours();
-
-    if (endHour <= startHour) {
-      Alert.alert('Erro', 'Horário de término deve ser depois do horário de início');
-      return;
-    }
-
-    const result = await updateBusinessHours(startHour, endHour);
-    if (result.success) {
-      setShowEndTimeDialog(false);
-      Alert.alert('Sucesso', 'Horário de término atualizado!');
-    } else {
-      Alert.alert('Erro', result.error || 'Erro ao atualizar horário');
-    }
-  };
-
   const handleDateChange = (event: any, date?: Date) => {
     if (Platform.OS === 'android') {
-      setShowHolidayPicker(false);
+      setShowDatePicker(false);
     }
 
     if (date && event.type !== 'dismissed') {
       setSelectedDate(date);
 
-      // No Android, adiciona o feriado automaticamente
+      // No Android, adiciona a data automaticamente
       if (Platform.OS === 'android') {
-        addHolidayDate(date);
+        addDate(date);
       }
     }
   };
 
-  const addHolidayDate = async (date: Date) => {
+  const addDate = async (date: Date) => {
     const dateString = dayjs(date).format('YYYY-MM-DD');
-    const result = await addHoliday(dateString);
+    const result = await addUnavailableDate(dateString);
     if (result.success) {
-      Alert.alert('Sucesso', 'Feriado adicionado!');
+      Alert.alert('Sucesso', 'Data indisponível adicionada!');
     } else {
-      Alert.alert('Erro', 'Erro ao adicionar feriado');
+      Alert.alert('Erro', 'Erro ao adicionar data indisponível');
     }
   };
 
-  const handleConfirmHoliday = () => {
-    setShowHolidayPicker(false);
-    addHolidayDate(selectedDate);
+  const handleConfirmDate = () => {
+    setShowDatePicker(false);
+    addDate(selectedDate);
   };
 
-  const handleRemoveHoliday = (date: string) => {
+  const handleRemoveDate = (date: string) => {
     Alert.alert(
       'Confirmar',
-      'Deseja remover este feriado?',
+      'Deseja remover esta data indisponível?',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
           text: 'Remover',
           style: 'destructive',
           onPress: async () => {
-            const result = await removeHoliday(date);
+            const result = await removeUnavailableDate(date);
             if (result.success) {
-              Alert.alert('Sucesso', 'Feriado removido!');
+              Alert.alert('Sucesso', 'Data indisponível removida!');
             }
           },
         },
@@ -143,35 +92,12 @@ export const SettingsScreen: React.FC = () => {
     );
   };
 
-  const formatHour = (hour: number) => `${hour.toString().padStart(2, '0')}:00`;
-
   return (
     <ScreenContainer>
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
         <Text variant="headlineSmall" style={styles.sectionTitle}>
           Configurações do Sistema
         </Text>
-
-        {/* Horário de Funcionamento */}
-        <List.Section>
-          <List.Subheader>Horário de Funcionamento</List.Subheader>
-
-          <List.Item
-            title="Hora de Início"
-            description={formatHour(settings.businessHours.start)}
-            left={props => <List.Icon {...props} icon="clock-start" />}
-            onPress={initStartTimePicker}
-          />
-
-          <List.Item
-            title="Hora de Término"
-            description={formatHour(settings.businessHours.end)}
-            left={props => <List.Icon {...props} icon="clock-end" />}
-            onPress={initEndTimePicker}
-          />
-        </List.Section>
-
-        <Divider />
 
         {/* Tema */}
         <List.Section>
@@ -217,22 +143,22 @@ export const SettingsScreen: React.FC = () => {
 
         <Divider />
 
-        {/* Feriados */}
+        {/* Datas Indisponíveis */}
         <List.Section>
           <List.Subheader>Feriados e Dias de Folga</List.Subheader>
-          <View style={styles.holidaysContainer}>
-            {settings.holidays.length === 0 ? (
+          <View style={styles.datesContainer}>
+            {settings.unavailableDates.length === 0 ? (
               <Text style={styles.emptyText}>Nenhum feriado cadastrado</Text>
             ) : (
               <View style={styles.chipsContainer}>
-                {settings.holidays.map((holiday) => (
+                {settings.unavailableDates.map((date) => (
                   <Chip
-                    key={holiday}
+                    key={date}
                     mode="outlined"
-                    onClose={() => handleRemoveHoliday(holiday)}
+                    onClose={() => handleRemoveDate(date)}
                     style={styles.chip}
                   >
-                    {dayjs(holiday).format('DD/MM/YYYY')}
+                    {dayjs(date).format('DD/MM/YYYY')}
                   </Chip>
                 ))}
               </View>
@@ -240,125 +166,61 @@ export const SettingsScreen: React.FC = () => {
             <Button
               mode="contained"
               icon="calendar-plus"
-              onPress={() => setShowHolidayPicker(true)}
+              onPress={() => setShowDatePicker(true)}
               style={styles.addButton}
             >
               Adicionar Feriado
             </Button>
           </View>
         </List.Section>
+
+        <Divider />
+
+        {/* Conta */}
+        <List.Section>
+          <List.Subheader>Conta</List.Subheader>
+          <List.Item
+            title="Meu Perfil"
+            description="Editar nome e ver estatísticas"
+            left={props => <List.Icon {...props} icon="account" />}
+            onPress={() => navigation.navigate('Profile')}
+            right={props => <List.Icon {...props} icon="chevron-right" />}
+          />
+          <List.Item
+            title="Notificações"
+            description="Ver notificações do app"
+            left={props => <List.Icon {...props} icon="bell" />}
+            onPress={() => navigation.navigate('Notifications')}
+            right={props => <List.Icon {...props} icon="chevron-right" />}
+          />
+        </List.Section>
+
+        <Divider />
+
+        <View style={styles.logoutContainer}>
+          <Button
+            mode="outlined"
+            icon="logout"
+            textColor="#F44336"
+            style={styles.logoutButton}
+            onPress={() => {
+              Alert.alert(
+                'Sair da conta',
+                'Tem certeza que deseja sair?',
+                [
+                  { text: 'Cancelar', style: 'cancel' },
+                  { text: 'Sair', style: 'destructive', onPress: signOut },
+                ]
+              );
+            }}
+          >
+            Sair da Conta
+          </Button>
+        </View>
       </ScrollView>
 
-      {/* Time Picker: Hora de Início */}
-      {showStartTimeDialog && (
-        <>
-          <DateTimePicker
-            value={tempStartTime}
-            mode="time"
-            is24Hour={true}
-            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-            onChange={(event, date) => {
-              if (Platform.OS === 'android') {
-                setShowStartTimeDialog(false);
-                if (date && event.type !== 'dismissed') {
-                  setTempStartTime(date);
-
-                  // Validação e atualização para Android
-                  const startHour = date.getHours();
-                  const endHour = settings.businessHours.end;
-
-                  if (startHour >= endHour) {
-                    Alert.alert('Erro', 'Horário de início deve ser antes do horário de término');
-                  } else {
-                    updateBusinessHours(startHour, endHour).then((result) => {
-                      if (result.success) {
-                        Alert.alert('Sucesso', 'Horário de início atualizado!');
-                      }
-                    });
-                  }
-                }
-              } else if (date) {
-                setTempStartTime(date);
-              }
-            }}
-          />
-
-          {/* Dialog para iOS */}
-          {Platform.OS === 'ios' && (
-            <Portal>
-              <Dialog visible={showStartTimeDialog} onDismiss={() => setShowStartTimeDialog(false)}>
-                <Dialog.Title>Hora de Início</Dialog.Title>
-                <Dialog.Content>
-                  <Text style={styles.dialogText}>
-                    Horário selecionado: {tempStartTime.getHours().toString().padStart(2, '0')}:00
-                  </Text>
-                </Dialog.Content>
-                <Dialog.Actions>
-                  <Button onPress={() => setShowStartTimeDialog(false)}>Cancelar</Button>
-                  <Button onPress={handleConfirmStartTime}>Confirmar</Button>
-                </Dialog.Actions>
-              </Dialog>
-            </Portal>
-          )}
-        </>
-      )}
-
-      {/* Time Picker: Hora de Término */}
-      {showEndTimeDialog && (
-        <>
-          <DateTimePicker
-            value={tempEndTime}
-            mode="time"
-            is24Hour={true}
-            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-            onChange={(event, date) => {
-              if (Platform.OS === 'android') {
-                setShowEndTimeDialog(false);
-                if (date && event.type !== 'dismissed') {
-                  setTempEndTime(date);
-
-                  // Validação e atualização para Android
-                  const startHour = settings.businessHours.start;
-                  const endHour = date.getHours();
-
-                  if (endHour <= startHour) {
-                    Alert.alert('Erro', 'Horário de término deve ser depois do horário de início');
-                  } else {
-                    updateBusinessHours(startHour, endHour).then((result) => {
-                      if (result.success) {
-                        Alert.alert('Sucesso', 'Horário de término atualizado!');
-                      }
-                    });
-                  }
-                }
-              } else if (date) {
-                setTempEndTime(date);
-              }
-            }}
-          />
-
-          {/* Dialog para iOS */}
-          {Platform.OS === 'ios' && (
-            <Portal>
-              <Dialog visible={showEndTimeDialog} onDismiss={() => setShowEndTimeDialog(false)}>
-                <Dialog.Title>Hora de Término</Dialog.Title>
-                <Dialog.Content>
-                  <Text style={styles.dialogText}>
-                    Horário selecionado: {tempEndTime.getHours().toString().padStart(2, '0')}:00
-                  </Text>
-                </Dialog.Content>
-                <Dialog.Actions>
-                  <Button onPress={() => setShowEndTimeDialog(false)}>Cancelar</Button>
-                  <Button onPress={handleConfirmEndTime}>Confirmar</Button>
-                </Dialog.Actions>
-              </Dialog>
-            </Portal>
-          )}
-        </>
-      )}
-
-      {/* Date Picker: Adicionar Feriado */}
-      {showHolidayPicker && (
+      {/* Date Picker: Adicionar Data Indisponível */}
+      {showDatePicker && (
         <>
           <DateTimePicker
             value={selectedDate}
@@ -371,7 +233,7 @@ export const SettingsScreen: React.FC = () => {
           {/* Dialog para iOS */}
           {Platform.OS === 'ios' && (
             <Portal>
-              <Dialog visible={showHolidayPicker} onDismiss={() => setShowHolidayPicker(false)}>
+              <Dialog visible={showDatePicker} onDismiss={() => setShowDatePicker(false)}>
                 <Dialog.Title>Adicionar Feriado</Dialog.Title>
                 <Dialog.Content>
                   <Text style={styles.dialogText}>
@@ -379,8 +241,8 @@ export const SettingsScreen: React.FC = () => {
                   </Text>
                 </Dialog.Content>
                 <Dialog.Actions>
-                  <Button onPress={() => setShowHolidayPicker(false)}>Cancelar</Button>
-                  <Button onPress={handleConfirmHoliday}>Adicionar</Button>
+                  <Button onPress={() => setShowDatePicker(false)}>Cancelar</Button>
+                  <Button onPress={handleConfirmDate}>Adicionar</Button>
                 </Dialog.Actions>
               </Dialog>
             </Portal>
@@ -401,11 +263,7 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
     fontWeight: '600',
   },
-  segmentedContainer: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  holidaysContainer: {
+  datesContainer: {
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
@@ -441,5 +299,12 @@ const styles = StyleSheet.create({
   colorButton: {
     marginBottom: 8,
     borderWidth: 2,
+  },
+  logoutContainer: {
+    paddingHorizontal: 16,
+    paddingVertical: 24,
+  },
+  logoutButton: {
+    borderColor: '#F44336',
   },
 });

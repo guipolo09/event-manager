@@ -5,7 +5,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { settingsRepository } from '../services/settingsRepository';
-import type { AppSettings, UpdateSettingsDTO, TimeSlotInterval, ThemeMode } from '../types';
+import type { AppSettings, UpdateSettingsDTO, ThemeMode } from '../types';
 
 /**
  * Hook customizado para gerenciar configurações do sistema
@@ -49,28 +49,6 @@ export const useSettings = () => {
   }, []);
 
   /**
-   * Atualiza horário de funcionamento
-   */
-  const updateBusinessHours = useCallback(async (start: number, end: number) => {
-    if (start >= end) {
-      setError('Horário de início deve ser menor que horário de fim');
-      return { success: false, error: 'Horário inválido' };
-    }
-    if (start < 0 || start > 23 || end < 0 || end > 23) {
-      setError('Horários devem estar entre 0 e 23');
-      return { success: false, error: 'Horário inválido' };
-    }
-    return await updateSettings({ businessHours: { start, end } });
-  }, [updateSettings]);
-
-  /**
-   * Atualiza intervalo de slots
-   */
-  const updateTimeSlotInterval = useCallback(async (interval: TimeSlotInterval) => {
-    return await updateSettings({ timeSlotInterval: interval });
-  }, [updateSettings]);
-
-  /**
    * Atualiza tema
    */
   const updateTheme = useCallback(async (theme: ThemeMode) => {
@@ -78,42 +56,42 @@ export const useSettings = () => {
   }, [updateSettings]);
 
   /**
-   * Adiciona um feriado
+   * Adiciona uma data indisponível
    */
-  const addHoliday = useCallback(async (date: string) => {
+  const addUnavailableDate = useCallback(async (date: string) => {
     try {
       setError(null);
-      const updated = await settingsRepository.addHoliday(date);
+      const updated = await settingsRepository.addUnavailableDate(date);
       setSettings(updated);
       return { success: true, data: updated };
     } catch (err) {
-      setError('Erro ao adicionar feriado');
+      setError('Erro ao adicionar data indisponível');
       console.error(err);
-      return { success: false, error: 'Erro ao adicionar feriado' };
+      return { success: false, error: 'Erro ao adicionar data indisponível' };
     }
   }, []);
 
   /**
-   * Remove um feriado
+   * Remove uma data indisponível
    */
-  const removeHoliday = useCallback(async (date: string) => {
+  const removeUnavailableDate = useCallback(async (date: string) => {
     try {
       setError(null);
-      const updated = await settingsRepository.removeHoliday(date);
+      const updated = await settingsRepository.removeUnavailableDate(date);
       setSettings(updated);
       return { success: true, data: updated };
     } catch (err) {
-      setError('Erro ao remover feriado');
+      setError('Erro ao remover data indisponível');
       console.error(err);
-      return { success: false, error: 'Erro ao remover feriado' };
+      return { success: false, error: 'Erro ao remover data indisponível' };
     }
   }, []);
 
   /**
-   * Verifica se uma data é feriado
+   * Verifica se uma data é indisponível
    */
-  const isHoliday = useCallback((date: string): boolean => {
-    return settings?.holidays.includes(date) || false;
+  const isUnavailableDate = useCallback((date: string): boolean => {
+    return settings?.unavailableDates.includes(date) || false;
   }, [settings]);
 
   /**
@@ -143,12 +121,10 @@ export const useSettings = () => {
     error,
     loadSettings,
     updateSettings,
-    updateBusinessHours,
-    updateTimeSlotInterval,
     updateTheme,
-    addHoliday,
-    removeHoliday,
-    isHoliday,
+    addUnavailableDate,
+    removeUnavailableDate,
+    isUnavailableDate,
     resetToDefaults,
   };
 };

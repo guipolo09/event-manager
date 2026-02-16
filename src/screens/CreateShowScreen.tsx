@@ -1,5 +1,5 @@
 // ============================================
-// TELA DE CRIAÇÃO DE EVENTO/SHOW
+// TELA DE CRIAÇÃO DE EVENTO INDIVIDUAL
 // Fluxo (5 steps): Título e Local -> Data e Horário -> Artista e Cachê -> Custos -> Confirmação
 // ============================================
 
@@ -17,9 +17,10 @@ import {
   EmptyState,
 } from '../components';
 import { useShows, useVenues, useArtists } from '../hooks';
-import { useSettings } from '../hooks/useSettings';
+import { useAuth } from '../hooks/useAuth';
+import { showCostRepository } from '../services/showCostRepository';
 import { COLORS, EVENT_MESSAGES } from '../utils/constants';
-import { formatDateLong, calculateEndTime, formatDuration } from '../utils/helpers';
+import { formatDateLong, formatDuration } from '../utils/helpers';
 import type { RootStackParamList, Venue, Artist, Show } from '../types';
 
 type CreateShowNavigationProp = StackNavigationProp<RootStackParamList, 'CreateShow'>;
@@ -43,7 +44,7 @@ export const CreateShowScreen: React.FC = () => {
   const { createShow, updateShow, getShowById, getShowsByDate } = useShows();
   const { venues, loading: loadingVenues, refresh: refreshVenues } = useVenues();
   const { artists, loading: loadingArtists, refresh: refreshArtists } = useArtists();
-  const { settings } = useSettings();
+  const { state: authState } = useAuth();
 
   // Atualiza listas de venues e artists quando a tela recebe foco
   useFocusEffect(
@@ -71,12 +72,10 @@ export const CreateShowScreen: React.FC = () => {
   const [feePaid, setFeePaid] = useState(false);
   const [feeNotes, setFeeNotes] = useState('');
 
-  // Step 4: Custos extras
+  // Step 4: Custos extras (todos privados - evento individual)
   const [costs, setCosts] = useState<TempCost[]>([]);
   const [currentCostName, setCurrentCostName] = useState('');
   const [currentCostAmount, setCurrentCostAmount] = useState('');
-
-  // Step 5: Confirmação (sem estado adicional)
 
   // Estados de UI
   const [loading, setLoading] = useState(false);
@@ -124,10 +123,8 @@ export const CreateShowScreen: React.FC = () => {
 
         if (eventsOnDay.length === 0) {
           // Primeiro evento do dia: usar horário default
-          const defaultStart = settings?.businessHours.start ?? 19;
-          const defaultEnd = settings?.businessHours.end ?? 22;
-          setStartTime(`${defaultStart.toString().padStart(2, '0')}:00`);
-          setEndTime(`${defaultEnd.toString().padStart(2, '0')}:00`);
+          setStartTime('19:00');
+          setEndTime('22:00');
         } else {
           // Eventos subsequentes: 1 minuto após o último evento
           const lastEvent = eventsOnDay.reduce((latest: Show, event: Show) => {
@@ -147,7 +144,7 @@ export const CreateShowScreen: React.FC = () => {
     };
 
     fillTimes();
-  }, [selectedDate, isEditMode, getShowsByDate, settings]);
+  }, [selectedDate, isEditMode, getShowsByDate]);
 
   // Gerar próximos 30 dias
   const availableDates = useMemo(() => {
@@ -287,6 +284,9 @@ export const CreateShowScreen: React.FC = () => {
 
     setLoading(true);
     try {
+      // Em modo edição, preservar o status atual ao invés de resetar para 'confirmed'
+      const existingShow = isEditMode && showId ? getShowById(showId) : null;
+
       const showData = {
         title: title.trim(),
         venueId: selectedVenue.id,
@@ -298,7 +298,7 @@ export const CreateShowScreen: React.FC = () => {
         feePaid,
         feeNotes: feeNotes.trim() || undefined,
         costs: costs.length > 0 ? costs.map(c => ({ name: c.name, amount: parseFloat(c.amount) })) : undefined,
-        status: 'confirmed' as const,
+        status: isEditMode && existingShow ? existingShow.status : 'confirmed' as const,
       };
 
       let result;
@@ -309,9 +309,23 @@ export const CreateShowScreen: React.FC = () => {
       }
 
       if (result.success) {
+        // Salvar custos categorizados na tabela show_costs (todos como owner_private)
+        if (costs.length > 0 && result.data?.id && authState.user) {
+          for (const cost of costs) {
+            await showCostRepository.create({
+              showId: result.data.id,
+              name: cost.name,
+              amount: parseFloat(cost.amount) || 0,
+              scope: 'owner_private',
+              createdBy: authState.user.id,
+              isEditable: true,
+            });
+          }
+        }
+
         showSnackbar(result.message);
+
         setTimeout(() => {
-          // Reset da navegação para evitar voltar ao cadastro
           navigation.reset({
             index: 1,
             routes: [
@@ -428,57 +442,34 @@ export const CreateShowScreen: React.FC = () => {
   // RENDERIZAÇÃO DOS STEPS
   // ============================================
 
-  const renderStepIndicator = () => (
-    <View style={styles.stepIndicator}>
-      {/* Step 1 */}
-      <View style={[
-        styles.step,
-        currentStep === 'titleLocation' && styles.stepActive,
-        ['dateTime', 'artistFee', 'costs', 'confirm'].includes(currentStep) && styles.stepCompleted,
-      ]}>
-        <Text style={styles.stepText}>1</Text>
-      </View>
-      <View style={styles.stepLine} />
+  const renderStepIndicator = () => {
+    const steps: { key: Step; number: number }[] = [
+      { key: 'titleLocation', number: 1 },
+      { key: 'dateTime', number: 2 },
+      { key: 'artistFee', number: 3 },
+      { key: 'costs', number: 4 },
+      { key: 'confirm', number: 5 },
+    ];
 
-      {/* Step 2 */}
-      <View style={[
-        styles.step,
-        currentStep === 'dateTime' && styles.stepActive,
-        ['artistFee', 'costs', 'confirm'].includes(currentStep) && styles.stepCompleted,
-      ]}>
-        <Text style={styles.stepText}>2</Text>
-      </View>
-      <View style={styles.stepLine} />
+    const currentIndex = steps.findIndex(s => s.key === currentStep);
 
-      {/* Step 3 */}
-      <View style={[
-        styles.step,
-        currentStep === 'artistFee' && styles.stepActive,
-        ['costs', 'confirm'].includes(currentStep) && styles.stepCompleted,
-      ]}>
-        <Text style={styles.stepText}>3</Text>
+    return (
+      <View style={styles.stepIndicator}>
+        {steps.map((step, index) => (
+          <React.Fragment key={step.key}>
+            <View style={[
+              styles.step,
+              index === currentIndex && styles.stepActive,
+              index < currentIndex && styles.stepCompleted,
+            ]}>
+              <Text style={styles.stepText}>{step.number}</Text>
+            </View>
+            {index < steps.length - 1 && <View style={styles.stepLine} />}
+          </React.Fragment>
+        ))}
       </View>
-      <View style={styles.stepLine} />
-
-      {/* Step 4 */}
-      <View style={[
-        styles.step,
-        currentStep === 'costs' && styles.stepActive,
-        currentStep === 'confirm' && styles.stepCompleted,
-      ]}>
-        <Text style={styles.stepText}>4</Text>
-      </View>
-      <View style={styles.stepLine} />
-
-      {/* Step 5 */}
-      <View style={[
-        styles.step,
-        currentStep === 'confirm' && styles.stepActive,
-      ]}>
-        <Text style={styles.stepText}>5</Text>
-      </View>
-    </View>
-  );
+    );
+  };
 
   const renderTitleLocationStep = () => (
     <>
@@ -693,7 +684,7 @@ export const CreateShowScreen: React.FC = () => {
     return (
       <>
         <Text style={[styles.stepTitle, { color: theme.colors.onBackground }]}>
-          Custos Extras (Opcional)
+          Custos do Evento (Opcional)
         </Text>
 
         <Text style={[styles.selectedInfo, { color: theme.colors.primary }]}>
@@ -707,17 +698,13 @@ export const CreateShowScreen: React.FC = () => {
           onPress={handleSkipCosts}
         />
 
-        <Text style={[styles.sectionLabel, { color: theme.colors.onSurfaceVariant }]}>
-          Adicionar custos (viagem, hospedagem, refeição, etc)
-        </Text>
-
         <TextInput
           label="Nome do custo"
           value={currentCostName}
           onChangeText={setCurrentCostName}
           mode="outlined"
           style={[styles.input, { backgroundColor: theme.colors.surface }]}
-          placeholder="Ex: Viagem, Hospedagem, Refeição"
+          placeholder="Ex: Viagem, Hospedagem, Pedagio"
         />
 
         <TextInput
@@ -739,10 +726,6 @@ export const CreateShowScreen: React.FC = () => {
 
         {costs.length > 0 && (
           <>
-            <Text style={[styles.sectionLabel, { color: theme.colors.onSurfaceVariant }]}>
-              Custos adicionados
-            </Text>
-
             {costs.map((cost, index) => (
               <View key={index} style={styles.costItem}>
                 <View style={styles.costInfo}>
@@ -770,7 +753,7 @@ export const CreateShowScreen: React.FC = () => {
         )}
 
         <BigButton
-          label="Continuar para confirmação"
+          label="Continuar"
           icon="arrow-right"
           onPress={handleCostsNext}
         />
@@ -1101,9 +1084,6 @@ const styles = StyleSheet.create({
     gap: 12,
     marginBottom: 8,
   },
-  timeInput: {
-    flex: 1,
-  },
   timeButton: {
     flex: 1,
     borderRadius: 8,
@@ -1162,9 +1142,7 @@ const styles = StyleSheet.create({
     flex: 1,
     marginLeft: 16,
   },
-  divider: {
-    // backgroundColor será aplicada dinamicamente
-  },
+  divider: {},
   costItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',

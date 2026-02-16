@@ -3,8 +3,7 @@
 // ============================================
 
 import dayjs from 'dayjs';
-import { BUSINESS_HOURS } from './constants';
-import type { TimeSlot, Appointment, AppSettings } from '../types';
+import type { Show, ShowCost, CostScope } from '../types';
 
 /**
  * Gera um ID único (compatível com React Native)
@@ -37,13 +36,6 @@ export const formatDateLong = (date: string): string => {
 };
 
 /**
- * Formata horário para exibição (HH:mm)
- */
-export const formatTime = (time: string): string => {
-  return time;
-};
-
-/**
  * Formata duração em minutos para texto legível
  */
 export const formatDuration = (minutes: number): string => {
@@ -69,126 +61,6 @@ export const calculateEndTime = (startTime: string, durationMinutes: number): st
 };
 
 /**
- * Gera slots de horário para um dia
- * Versão legada (usa configurações padrão)
- */
-export const generateTimeSlots = (
-  date: string,
-  appointments: Appointment[],
-  serviceDuration: number
-): TimeSlot[] => {
-  const slots: TimeSlot[] = [];
-  const { START, END, SLOT_INTERVAL } = BUSINESS_HOURS;
-
-  // Filtrar agendamentos do dia
-  const dayAppointments = appointments.filter(a => a.date === date);
-
-  // Gerar slots de 30 em 30 minutos
-  for (let hour = START; hour < END; hour++) {
-    for (let minute = 0; minute < 60; minute += SLOT_INTERVAL) {
-      const time = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
-      const endTime = calculateEndTime(time, serviceDuration);
-
-      // Verificar se o slot termina dentro do horário de funcionamento
-      const [endHour] = endTime.split(':').map(Number);
-      if (endHour > END || (endHour === END && minute > 0)) {
-        continue;
-      }
-
-      // Verificar conflitos
-      const hasConflict = checkTimeConflict(time, endTime, dayAppointments);
-
-      slots.push({
-        time,
-        available: !hasConflict,
-      });
-    }
-  }
-
-  return slots;
-};
-
-/**
- * Gera slots de horário para um dia (com configurações personalizadas)
- */
-export const generateTimeSlotsWithSettings = (
-  date: string,
-  appointments: Appointment[],
-  serviceDuration: number,
-  settings: AppSettings | null
-): TimeSlot[] => {
-  const slots: TimeSlot[] = [];
-
-  // Usar configurações personalizadas ou padrão
-  const START = settings?.businessHours.start ?? BUSINESS_HOURS.START;
-  const END = settings?.businessHours.end ?? BUSINESS_HOURS.END;
-  const SLOT_INTERVAL = settings?.timeSlotInterval ?? BUSINESS_HOURS.SLOT_INTERVAL;
-
-  // Verificar se é feriado
-  if (settings?.holidays.includes(date)) {
-    return []; // Retorna array vazio se for feriado
-  }
-
-  // Filtrar agendamentos do dia
-  const dayAppointments = appointments.filter(a => a.date === date);
-
-  // Gerar slots com intervalo configurado
-  for (let hour = START; hour < END; hour++) {
-    for (let minute = 0; minute < 60; minute += SLOT_INTERVAL) {
-      const time = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
-      const endTime = calculateEndTime(time, serviceDuration);
-
-      // Verificar se o slot termina dentro do horário de funcionamento
-      const [endHour, endMinute] = endTime.split(':').map(Number);
-      if (endHour > END || (endHour === END && endMinute > 0)) {
-        continue;
-      }
-
-      // Verificar conflitos
-      const hasConflict = checkTimeConflict(time, endTime, dayAppointments);
-
-      slots.push({
-        time,
-        available: !hasConflict,
-      });
-    }
-  }
-
-  return slots;
-};
-
-/**
- * Verifica se há conflito de horário
- */
-export const checkTimeConflict = (
-  startTime: string,
-  endTime: string,
-  appointments: Appointment[]
-): boolean => {
-  const [startHour, startMin] = startTime.split(':').map(Number);
-  const [endHour, endMin] = endTime.split(':').map(Number);
-  const newStart = startHour * 60 + startMin;
-  const newEnd = endHour * 60 + endMin;
-
-  return appointments.some(appointment => {
-    const [aStartHour, aStartMin] = appointment.startTime.split(':').map(Number);
-    const [aEndHour, aEndMin] = appointment.endTime.split(':').map(Number);
-    const aStart = aStartHour * 60 + aStartMin;
-    const aEnd = aEndHour * 60 + aEndMin;
-
-    // Verifica sobreposição
-    return (newStart < aEnd && newEnd > aStart);
-  });
-};
-
-/**
- * Verifica se uma data é hoje ou no futuro
- */
-export const isDateValid = (date: string): boolean => {
-  return dayjs(date).isAfter(dayjs().subtract(1, 'day'), 'day');
-};
-
-/**
  * Retorna a data de hoje no formato ISO
  */
 export const getTodayISO = (): string => {
@@ -200,4 +72,21 @@ export const getTodayISO = (): string => {
  */
 export const getCurrentTimestamp = (): string => {
   return dayjs().toISOString();
+};
+
+/**
+ * Migra custos legados (EventCost[]) para o novo modelo (ShowCost[]).
+ * Custos antigos sao tratados como custos privados do owner.
+ */
+export const migrateLegacyCosts = (show: Show): Omit<ShowCost, 'id' | 'createdAt' | 'updatedAt'>[] => {
+  if (!show.costs || show.costs.length === 0) return [];
+
+  return show.costs.map(cost => ({
+    showId: show.id,
+    name: cost.name,
+    amount: cost.amount,
+    scope: 'owner_private' as CostScope,
+    createdBy: show.ownerId || '',
+    isEditable: false,
+  }));
 };

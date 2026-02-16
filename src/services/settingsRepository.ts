@@ -11,15 +11,9 @@ import type { AppSettings, UpdateSettingsDTO } from '../types';
  * Configurações padrão do aplicativo
  */
 const DEFAULT_SETTINGS: AppSettings = {
-  businessHours: {
-    start: 8, // 8:00
-    end: 18, // 18:00
-  },
-  timeSlotInterval: 30, // 30 minutos
   theme: 'light',
-  themeColor: 'pink', // Cor padrão
-  holidays: [],
-  unavailableDates: [], // Datas indisponíveis
+  themeColor: 'pink',
+  unavailableDates: [],
   createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString(),
 };
@@ -36,7 +30,6 @@ export class LocalSettingsRepository {
       const settings = await getItem<AppSettings>(STORAGE_KEYS.SETTINGS);
 
       if (!settings) {
-        // Se não existir configuração, salva as configurações padrão
         await setItem(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS);
         return DEFAULT_SETTINGS;
       }
@@ -58,9 +51,6 @@ export class LocalSettingsRepository {
       const updatedSettings: AppSettings = {
         ...currentSettings,
         ...updates,
-        businessHours: updates.businessHours
-          ? { ...currentSettings.businessHours, ...updates.businessHours }
-          : currentSettings.businessHours,
         updatedAt: new Date().toISOString(),
       };
 
@@ -73,48 +63,47 @@ export class LocalSettingsRepository {
   }
 
   /**
-   * Adiciona um feriado à lista
+   * Adiciona uma data indisponível à lista
    */
-  async addHoliday(date: string): Promise<AppSettings> {
+  async addUnavailableDate(date: string): Promise<AppSettings> {
     try {
       const settings = await this.getSettings();
 
-      // Verifica se o feriado já existe
-      if (settings.holidays.includes(date)) {
+      if (settings.unavailableDates.includes(date)) {
         return settings;
       }
 
-      const updatedHolidays = [...settings.holidays, date].sort();
-      return await this.updateSettings({ holidays: updatedHolidays });
+      const updatedDates = [...settings.unavailableDates, date].sort();
+      return await this.updateSettings({ unavailableDates: updatedDates });
     } catch (error) {
-      console.error('Erro ao adicionar feriado:', error);
+      console.error('Erro ao adicionar data indisponível:', error);
       throw error;
     }
   }
 
   /**
-   * Remove um feriado da lista
+   * Remove uma data indisponível da lista
    */
-  async removeHoliday(date: string): Promise<AppSettings> {
+  async removeUnavailableDate(date: string): Promise<AppSettings> {
     try {
       const settings = await this.getSettings();
-      const updatedHolidays = settings.holidays.filter(h => h !== date);
-      return await this.updateSettings({ holidays: updatedHolidays });
+      const updatedDates = settings.unavailableDates.filter(d => d !== date);
+      return await this.updateSettings({ unavailableDates: updatedDates });
     } catch (error) {
-      console.error('Erro ao remover feriado:', error);
+      console.error('Erro ao remover data indisponível:', error);
       throw error;
     }
   }
 
   /**
-   * Verifica se uma data é feriado
+   * Verifica se uma data é indisponível
    */
-  async isHoliday(date: string): Promise<boolean> {
+  async isUnavailableDate(date: string): Promise<boolean> {
     try {
       const settings = await this.getSettings();
-      return settings.holidays.includes(date);
+      return settings.unavailableDates.includes(date);
     } catch (error) {
-      console.error('Erro ao verificar feriado:', error);
+      console.error('Erro ao verificar data indisponível:', error);
       return false;
     }
   }

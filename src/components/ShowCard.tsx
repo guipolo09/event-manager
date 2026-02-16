@@ -4,32 +4,65 @@ import { Card, Text, IconButton, Chip, useTheme } from 'react-native-paper';
 import type { Show } from '../types';
 import { SHOW_STATUS_LABELS, SHOW_STATUS_COLORS } from '../utils/constants';
 import { formatDate, formatDuration } from '../utils/helpers';
+import { isShowOwner, isShowParticipant } from '../utils/permissions';
 
 interface ShowCardProps {
   show: Show;
+  currentUserId?: string;
   onEdit?: (show: Show) => void;
   onDelete?: (show: Show) => void;
   onCancel?: (show: Show) => void;
   onMarkPaid?: (show: Show) => void;
   onMarkCompleted?: (show: Show) => void;
+  onViewParticipants?: (show: Show) => void;
   showDate?: boolean;
 }
 
 export const ShowCard: React.FC<ShowCardProps> = ({
   show,
+  currentUserId,
   onEdit,
   onDelete,
   onCancel,
   onMarkPaid,
   onMarkCompleted,
+  onViewParticipants,
   showDate = true,
 }) => {
   const theme = useTheme();
 
   const statusColor = SHOW_STATUS_COLORS[show.status];
-  const isPaid = show.fee.paid;
   const isCompleted = show.status === 'completed';
   const isCancelled = show.status === 'cancelled';
+
+  const isOwner = isShowOwner(show, currentUserId);
+  const isParticipant = isShowParticipant(show, currentUserId);
+
+  // Determinar o cache a exibir dependendo do papel
+  const getDisplayFee = (): number => {
+    if (isParticipant && currentUserId) {
+      const pFee = show.participantFees?.find(pf => pf.participantId === currentUserId);
+      if (pFee) return pFee.fee;
+      const participant = show.participants?.find(p => p.userId === currentUserId);
+      if (participant?.feeAmount !== undefined) return participant.feeAmount;
+      return 0;
+    }
+    return show.fee.amount;
+  };
+
+  const getDisplayFeePaid = (): boolean => {
+    if (isParticipant && currentUserId) {
+      const pFee = show.participantFees?.find(pf => pf.participantId === currentUserId);
+      if (pFee) return pFee.paid;
+      const participant = show.participants?.find(p => p.userId === currentUserId);
+      if (participant?.feePaid !== undefined) return participant.feePaid;
+      return false;
+    }
+    return show.fee.paid;
+  };
+
+  const displayFee = getDisplayFee();
+  const isPaid = getDisplayFeePaid();
 
   return (
     <Card
@@ -43,7 +76,7 @@ export const ShowCard: React.FC<ShowCardProps> = ({
       ]}
     >
       <Card.Content style={styles.content}>
-        {/* Header com título e ações */}
+        {/* Header com titulo e acoes */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <Text
@@ -53,7 +86,7 @@ export const ShowCard: React.FC<ShowCardProps> = ({
                 isCancelled && styles.strikethrough
               ]}
             >
-              🎸 {show.title}
+              {show.title}
             </Text>
             <Chip
               compact
@@ -64,9 +97,9 @@ export const ShowCard: React.FC<ShowCardProps> = ({
             </Chip>
           </View>
 
-          {!isCancelled && (onEdit || onDelete || onCancel) && (
+          {((!isCancelled && (onEdit || onCancel)) || onDelete) && (
             <View style={styles.actions}>
-              {onEdit && (
+              {!isCancelled && onEdit && (
                 <IconButton
                   icon="pencil"
                   size={20}
@@ -74,7 +107,7 @@ export const ShowCard: React.FC<ShowCardProps> = ({
                   iconColor={theme.colors.primary}
                 />
               )}
-              {onCancel && (
+              {!isCancelled && onCancel && (
                 <IconButton
                   icon="cancel"
                   size={20}
@@ -94,28 +127,33 @@ export const ShowCard: React.FC<ShowCardProps> = ({
           )}
         </View>
 
-        {/* Informações do evento */}
+        {/* Informacoes do evento */}
         <View style={styles.info}>
           <Text style={[styles.infoText, { color: theme.colors.onSurfaceVariant }]}>
-            📍 {show.venueName}
+            {show.venueName}
           </Text>
 
           {showDate && (
             <Text style={[styles.infoText, { color: theme.colors.onSurfaceVariant }]}>
-              📅 {formatDate(show.date)} · {show.startTime} - {show.endTime}
+              {formatDate(show.date)} - {show.startTime} - {show.endTime}
             </Text>
           )}
 
           <Text style={[styles.infoText, { color: theme.colors.onSurfaceVariant }]}>
-            🎤 {show.artistName}
+            {show.artistName}
           </Text>
         </View>
 
-        {/* Informações financeiras */}
+        {/* Informacoes financeiras */}
         <View style={styles.footer}>
           <View style={styles.feeContainer}>
+            {show.isShared && isOwner && (
+              <Text style={[styles.feeTotalLabel, { color: theme.colors.onSurfaceVariant }]}>
+                R$ {show.fee.amount.toFixed(2)} (total){'\n'}
+              </Text>
+            )}
             <Text style={[styles.feeAmount, { color: theme.colors.primary }]}>
-              R$ {show.fee.amount.toFixed(2)}
+              {isParticipant ? 'Meu cache: ' : ''}R$ {displayFee.toFixed(2)}
             </Text>
             {isPaid ? (
               <Chip
@@ -138,7 +176,7 @@ export const ShowCard: React.FC<ShowCardProps> = ({
             )}
           </View>
 
-          {/* Ações rápidas */}
+          {/* Acoes rapidas */}
           {!isCancelled && (
             <View style={styles.quickActions}>
               {!isPaid && onMarkPaid && (
@@ -165,9 +203,48 @@ export const ShowCard: React.FC<ShowCardProps> = ({
           )}
         </View>
 
+        {/* Badge de compartilhamento com diferenciacao owner/participante */}
+        {show.isShared && (
+          <View style={styles.sharedBadge}>
+            {isOwner ? (
+              <>
+                <Chip
+                  compact
+                  icon="crown"
+                  onPress={onViewParticipants ? () => onViewParticipants(show) : undefined}
+                  style={[styles.sharedChip, { backgroundColor: theme.colors.primaryContainer }]}
+                  textStyle={{ color: theme.colors.onPrimaryContainer, fontSize: 11 }}
+                >
+                  Meu Evento
+                </Chip>
+                {show.participants && show.participants.length > 0 && (
+                  <Chip
+                    compact
+                    icon="account-multiple"
+                    style={[styles.participantCountChip, { backgroundColor: theme.colors.surfaceVariant }]}
+                    textStyle={{ color: theme.colors.onSurfaceVariant, fontSize: 11 }}
+                  >
+                    {show.participants.length} part.
+                  </Chip>
+                )}
+              </>
+            ) : (
+              <Chip
+                compact
+                icon="account-group"
+                onPress={onViewParticipants ? () => onViewParticipants(show) : undefined}
+                style={[styles.sharedChip, { backgroundColor: theme.colors.secondaryContainer }]}
+                textStyle={{ color: theme.colors.onSecondaryContainer, fontSize: 11 }}
+              >
+                Compartilhado{show.ownerName ? ` - Org: ${show.ownerName}` : ''}
+              </Chip>
+            )}
+          </View>
+        )}
+
         {show.notes && (
           <Text style={[styles.notes, { color: theme.colors.onSurfaceVariant }]}>
-            💬 {show.notes}
+            {show.notes}
           </Text>
         )}
       </Card.Content>
@@ -236,6 +313,13 @@ const styles = StyleSheet.create({
   feeContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    flex: 1,
+  },
+  feeTotalLabel: {
+    fontSize: 12,
+    width: '100%',
+    marginBottom: 2,
   },
   feeAmount: {
     fontSize: 18,
@@ -254,6 +338,18 @@ const styles = StyleSheet.create({
   },
   quickActionButton: {
     margin: 0,
+  },
+  sharedBadge: {
+    marginTop: 8,
+    flexDirection: 'row',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  sharedChip: {
+    height: 28,
+  },
+  participantCountChip: {
+    height: 28,
   },
   notes: {
     fontSize: 12,

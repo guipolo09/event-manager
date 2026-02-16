@@ -97,6 +97,7 @@ class LocalShowRepository implements IShowRepository {
       costs,
       status: data.status || 'confirmed',
       notes: data.notes,
+      isShared: data.isShared || false,
       createdAt: getCurrentTimestamp(),
       updatedAt: getCurrentTimestamp(),
     };
@@ -184,6 +185,7 @@ class LocalShowRepository implements IShowRepository {
       notes: data.notes ?? currentShow.notes,
       setlist: data.setlist ?? currentShow.setlist,
       calendarEventId: data.calendarEventId ?? currentShow.calendarEventId,
+      isShared: data.isShared ?? currentShow.isShared,
       updatedAt: getCurrentTimestamp(),
     };
 

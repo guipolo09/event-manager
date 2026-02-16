@@ -6,41 +6,13 @@
  * Chaves de armazenamento local
  */
 export const STORAGE_KEYS = {
-  SERVICES: '@nails/services',
-  APPOINTMENTS: '@nails/appointments',
   SETTINGS: '@nails/settings',
-} as const;
-
-/**
- * Configurações de horário de funcionamento
- */
-export const BUSINESS_HOURS = {
-  START: 19, // 19:00
-  END: 22, // 22:00
-  SLOT_INTERVAL: 30, // Intervalo em minutos entre slots
 } as const;
 
 /**
  * Mensagens de feedback para o usuário
  */
 export const MESSAGES = {
-  // Serviços
-  SERVICE_CREATED: 'Serviço cadastrado com sucesso!',
-  SERVICE_UPDATED: 'Serviço atualizado com sucesso!',
-  SERVICE_DELETED: 'Serviço excluído com sucesso!',
-  SERVICE_ERROR: 'Erro ao processar serviço. Tente novamente.',
-  SERVICE_NAME_REQUIRED: 'Digite o nome do serviço',
-  SERVICE_DURATION_REQUIRED: 'Informe a duração do serviço',
-
-  // Agendamentos
-  APPOINTMENT_CREATED: 'Agendamento realizado com sucesso!',
-  APPOINTMENT_DELETED: 'Agendamento cancelado com sucesso!',
-  APPOINTMENT_ERROR: 'Erro ao processar agendamento. Tente novamente.',
-  APPOINTMENT_CONFLICT: 'Este horário já está ocupado. Escolha outro horário.',
-  SELECT_SERVICE: 'Selecione um serviço',
-  SELECT_DATE: 'Selecione uma data',
-  SELECT_TIME: 'Selecione um horário',
-
   // Calendário
   CALENDAR_PERMISSION_DENIED: 'Permissão do calendário negada. O evento não será salvo na agenda.',
   CALENDAR_EVENT_CREATED: 'Evento adicionado ao Google Agenda!',
@@ -190,4 +162,17 @@ export const EVENT_MESSAGES = {
   SELECT_VENUE: 'Selecione um local',
   INVALID_TIME_RANGE: 'Horário de fim deve ser após o de início',
   FEE_REQUIRED: 'Informe o valor do cachê',
+} as const;
+
+/**
+ * Mensagens de notificação
+ */
+export const NOTIFICATION_MESSAGES = {
+  SHOW_INVITE: 'Você foi convidado para um evento',
+  INVITE_ACCEPTED: 'Seu convite foi aceito',
+  INVITE_DECLINED: 'Seu convite foi recusado',
+  SHOW_UPDATED: 'Um evento compartilhado foi atualizado',
+  SHOW_CANCELLED: 'Um evento compartilhado foi cancelado',
+  CONTACT_INVITE: 'Você recebeu um pedido de contato',
+  CONTACT_ACCEPTED: 'Seu pedido de contato foi aceito',
 } as const;

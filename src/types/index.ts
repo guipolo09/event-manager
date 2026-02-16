@@ -4,67 +4,6 @@
 // ============================================
 
 /**
- * Serviço oferecido pelo salão
- */
-export interface Service {
-  id: string;
-  name: string;
-  durationMinutes: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
-/**
- * Dados para criar um novo serviço
- */
-export interface CreateServiceDTO {
-  name: string;
-  durationMinutes: number;
-}
-
-/**
- * Dados para atualizar um serviço
- */
-export interface UpdateServiceDTO {
-  name?: string;
-  durationMinutes?: number;
-}
-
-/**
- * Agendamento de um serviço
- */
-export interface Appointment {
-  id: string;
-  clientName: string;
-  serviceId: string;
-  serviceName: string;
-  date: string; // ISO date string (YYYY-MM-DD)
-  startTime: string; // HH:mm
-  endTime: string; // HH:mm
-  calendarEventId?: string; // ID do evento no Google Calendar
-  createdAt: string;
-  updatedAt: string;
-}
-
-/**
- * Dados para criar um novo agendamento
- */
-export interface CreateAppointmentDTO {
-  clientName: string;
-  serviceId: string;
-  date: string;
-  startTime: string;
-}
-
-/**
- * Slot de horário disponível
- */
-export interface TimeSlot {
-  time: string; // HH:mm
-  available: boolean;
-}
-
-/**
  * Interface base para repositórios
  * Preparado para futura integração com API REST
  */
@@ -86,11 +25,6 @@ export interface OperationResult<T = void> {
 }
 
 /**
- * Intervalo de tempo para slots de agendamento
- */
-export type TimeSlotInterval = 15 | 30 | 45 | 60;
-
-/**
  * Tema do aplicativo
  */
 export type ThemeMode = 'light' | 'dark';
@@ -99,22 +33,12 @@ export type ThemeMode = 'light' | 'dark';
  * Configurações do sistema
  */
 export interface AppSettings {
-  // Mantido para compatibilidade (não usado mais)
-  businessHours: {
-    start: number; // Hora de início (0-23)
-    end: number; // Hora de fim (0-23)
-  };
-  timeSlotInterval: TimeSlotInterval; // Intervalo dos slots em minutos
-
   // Tema
   theme: ThemeMode;
   themeColor: ThemeColor; // Cor do tema (8 opções)
 
   // Datas indisponíveis (feriados, férias)
   unavailableDates: string[]; // Array de datas no formato YYYY-MM-DD
-
-  // Compatibilidade
-  holidays: string[]; // Alias para unavailableDates (manter por compatibilidade)
 
   createdAt: string;
   updatedAt: string;
@@ -124,35 +48,137 @@ export interface AppSettings {
  * Dados para atualizar configurações
  */
 export interface UpdateSettingsDTO {
-  businessHours?: {
-    start: number;
-    end: number;
-  };
-  timeSlotInterval?: TimeSlotInterval;
   theme?: ThemeMode;
   themeColor?: ThemeColor;
   unavailableDates?: string[];
-  holidays?: string[];
+}
+
+/**
+ * Perfil do usuário
+ */
+export interface UserProfile {
+  id: string;
+  email: string;
+  displayName: string;
+  avatarUrl?: string;
+  pushToken?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Estado de autenticação
+ */
+export interface AuthState {
+  user: UserProfile | null;
+  session: any | null;
+  loading: boolean;
+  initialized: boolean;
+}
+
+/**
+ * Status de contato
+ */
+export type ContactStatus = 'pending' | 'accepted' | 'blocked';
+
+/**
+ * Contato do usuário
+ */
+export interface Contact {
+  id: string;
+  userId: string;
+  contactUserId: string;
+  contactProfile: UserProfile;
+  status: ContactStatus;
+  createdAt: string;
+}
+
+/**
+ * Papel do participante em um evento
+ */
+export type ParticipantRole = 'owner' | 'participant';
+
+/**
+ * Status do participante
+ */
+export type ParticipantStatus = 'pending' | 'accepted' | 'declined';
+
+/**
+ * Participante de um show compartilhado
+ */
+export interface ShowParticipant {
+  id: string;
+  showId: string;
+  userId: string;
+  displayName: string;
+  avatarUrl?: string;
+  role: ParticipantRole;
+  status: ParticipantStatus;
+  invitedBy: string;
+  respondedAt?: string;
+  createdAt: string;
+  // Campos de cache individual
+  feeAmount?: number;
+  feePaid?: boolean;
+  feePaidDate?: string;
+  // Campos extras para exibição de convites pendentes
+  showTitle?: string;
+  showDate?: string;
+  showVenueName?: string;
+  inviterName?: string;
+}
+
+/**
+ * Tipos de notificação
+ */
+export type NotificationType =
+  | 'show_invite'
+  | 'invite_accepted'
+  | 'invite_declined'
+  | 'show_updated'
+  | 'show_cancelled'
+  | 'contact_invite'
+  | 'contact_accepted';
+
+/**
+ * Notificação do app
+ */
+export interface AppNotification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  data: Record<string, string>;
+  read: boolean;
+  createdAt: string;
 }
 
 /**
  * Tipo para navegação do app
  */
 export type RootStackParamList = {
+  // Auth Stack
+  Login: undefined;
+  Register: undefined;
+  ForgotPassword: undefined;
+  ResetPassword: undefined;
+  // App Stack
   Home: undefined;
-  Services: undefined;
-  CreateService: { serviceId?: string };
-  Schedule: undefined;
-  CreateSchedule: undefined;
   Settings: undefined;
-  // Novas telas
   Venues: undefined;
   CreateVenue: { venueId?: string };
   Artists: undefined;
   CreateArtist: { artistId?: string };
   Shows: undefined;
   CreateShow: { showId?: string };
+  ParticipantShow: { showId: string };
   Reports: undefined;
+  Contacts: undefined;
+  ShowParticipants: { showId: string };
+  Notifications: undefined;
+  Profile: undefined;
+  SharedShows: undefined;
+  CreateSharedShow: { showId?: string };
 };
 
 // ============================================
@@ -262,6 +288,23 @@ export interface Show {
   // Integração
   calendarEventId?: string; // ID do Google Calendar
 
+  // Compartilhamento e sync
+  ownerId?: string;
+  ownerName?: string;
+  isShared: boolean;
+  participants?: ShowParticipant[];
+  syncStatus?: 'synced' | 'pending' | 'error';
+  lastSyncedAt?: string;
+
+  // Novo sistema de custos
+  showCosts?: ShowCost[];
+  participantFees?: {
+    participantId: string;
+    fee: number;
+    paid: boolean;
+    paidDate?: string;
+  }[];
+
   // Auditoria
   createdAt: string;
   updatedAt: string;
@@ -288,6 +331,7 @@ export interface CreateShowDTO {
   // Opcional
   notes?: string;
   status?: ShowStatus; // Default: 'confirmed'
+  isShared?: boolean;
 }
 
 /**
@@ -312,6 +356,7 @@ export interface UpdateShowDTO {
   status?: ShowStatus;
   setlist?: string[];
   calendarEventId?: string;
+  isShared?: boolean;
 }
 
 /**
@@ -356,6 +401,85 @@ export interface UpdateArtistDTO {
   role?: string;
   contactPhone?: string;
   contactEmail?: string;
+}
+
+// ============================================
+// SISTEMA DE CUSTOS CATEGORIZADOS
+// ============================================
+
+/**
+ * Escopo/categoria do custo
+ */
+export type CostScope =
+  | 'event_shared'
+  | 'owner_private'
+  | 'participant_own'
+  | 'participant_predefined';
+
+/**
+ * Custo de evento (modelo novo - categorizados)
+ */
+export interface ShowCost {
+  id: string;
+  showId: string;
+  name: string;
+  amount: number;
+  scope: CostScope;
+  participantId?: string;
+  participantName?: string;
+  createdBy: string;
+  isEditable: boolean;
+  category?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Categorias pre-definidas de custos
+ */
+export const COST_CATEGORIES = [
+  { key: 'transport', label: 'Transporte', icon: 'car' },
+  { key: 'fuel', label: 'Combustivel', icon: 'gas-station' },
+  { key: 'lodging', label: 'Hospedagem', icon: 'bed' },
+  { key: 'food', label: 'Alimentacao', icon: 'food' },
+  { key: 'equipment', label: 'Equipamento', icon: 'amplifier' },
+  { key: 'toll', label: 'Pedagio', icon: 'road' },
+  { key: 'parking', label: 'Estacionamento', icon: 'parking' },
+  { key: 'sound', label: 'Sonorizacao', icon: 'speaker' },
+  { key: 'other', label: 'Outro', icon: 'dots-horizontal' },
+] as const;
+
+/**
+ * Financeiro por participante
+ */
+export interface ParticipantFinancials {
+  participantId: string;
+  displayName: string;
+  fee: number;
+  feePaid: boolean;
+  feePaidDate?: string;
+  costs: ShowCost[];
+  totalCosts: number;
+  netProfit: number;
+}
+
+/**
+ * Resumo financeiro do evento (visao do owner)
+ */
+export interface EventFinancialSummary {
+  totalEventFee: number;
+  distributedFee: number;
+  ownerFee: number;
+
+  eventSharedCosts: ShowCost[];
+  ownerPrivateCosts: ShowCost[];
+  totalEventSharedCosts: number;
+  totalOwnerPrivateCosts: number;
+
+  ownerNetProfit: number;
+
+  participantsSummary: ParticipantFinancials[];
+  totalParticipantsCosts: number;
 }
 
 /**
