@@ -2,12 +2,6 @@
 // EXPORTAÇÃO DOS SERVIÇOS
 // ============================================
 
-export { serviceRepository } from './serviceRepository';
-export type { IServiceRepository } from './serviceRepository';
-
-export { appointmentRepository } from './appointmentRepository';
-export type { IAppointmentRepository, UpdateAppointmentDTO } from './appointmentRepository';
-
 export {
   requestCalendarPermission,
   hasCalendarPermission,
@@ -16,7 +10,6 @@ export {
 } from './calendarService';
 export type { CalendarEventData, CalendarEventResult } from './calendarService';
 
-// Novos repositórios para eventos
 export { venueRepository } from './venueRepository';
 export type { IVenueRepository } from './venueRepository';
 
@@ -25,3 +18,14 @@ export type { IArtistRepository } from './artistRepository';
 
 export { showRepository } from './showRepository';
 export type { IShowRepository } from './showRepository';
+
+export { supabase } from './supabase';
+export { userRepository } from './userRepository';
+
+export { cloudShowRepository } from './cloudShowRepository';
+export { syncService } from './syncService';
+export { contactRepository } from './contactRepository';
+export { sharedShowRepository } from './sharedShowRepository';
+export { notificationService } from './notificationService';
+export { showCostRepository } from './showCostRepository';
+export type { IShowCostRepository } from './showCostRepository';

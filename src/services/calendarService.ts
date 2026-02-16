@@ -6,7 +6,6 @@
 import * as Calendar from 'expo-calendar';
 import { Platform } from 'react-native';
 import dayjs from 'dayjs';
-import type { Appointment } from '../types';
 
 /**
  * Interface para dados de evento do calendário
@@ -99,19 +98,9 @@ const getDefaultCalendarId = async (): Promise<string | null> => {
  * Cria um evento no calendário do dispositivo
  */
 export const createCalendarEvent = async (
-  eventData: CalendarEventData | Appointment
+  eventData: CalendarEventData
 ): Promise<CalendarEventResult> => {
-  // Normalizar dados para CalendarEventData
-  const data: CalendarEventData = 'clientName' in eventData
-    ? {
-        title: `💅 ${eventData.serviceName}`,
-        location: '',
-        notes: `Cliente: ${eventData.clientName}`,
-        date: eventData.date,
-        startTime: eventData.startTime,
-        endTime: eventData.endTime,
-      }
-    : eventData;
+  const data = eventData;
   try {
     // Verificar permissão
     const hasPermission = await hasCalendarPermission();

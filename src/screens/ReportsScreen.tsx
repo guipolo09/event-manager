@@ -2,13 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { StyleSheet, View, ScrollView, Alert } from 'react-native';
 import { Text, Card, SegmentedButtons, useTheme, Chip } from 'react-native-paper';
 import { ScreenContainer, LoadingState } from '../components';
-import { useShows, useVenues, useArtists } from '../hooks';
+import { useShows, useVenues, useArtists, useSharedShows } from '../hooks';
 import type { Show } from '../types';
 import dayjs from 'dayjs';
 
 export const ReportsScreen: React.FC = () => {
   const theme = useTheme();
   const { shows, loading, getShowsByMonth } = useShows();
+  const { sharedWithMe } = useSharedShows();
   const { venues } = useVenues();
   const { artists } = useArtists();
 
@@ -18,11 +19,16 @@ export const ReportsScreen: React.FC = () => {
 
   useEffect(() => {
     loadMonthData();
-  }, [selectedMonth, selectedYear, shows]);
+  }, [selectedMonth, selectedYear, shows, sharedWithMe]);
 
   const loadMonthData = async () => {
-    const data = await getShowsByMonth(selectedYear, selectedMonth);
-    setMonthShows(data);
+    const local = await getShowsByMonth(selectedYear, selectedMonth);
+    const monthStr = selectedMonth.toString().padStart(2, '0');
+    const prefix = `${selectedYear}-${monthStr}`;
+    const sharedMonth = sharedWithMe.filter(s => s.date.startsWith(prefix));
+    const localIds = new Set(local.map(s => s.id));
+    const merged = [...local, ...sharedMonth.filter(s => !localIds.has(s.id))];
+    setMonthShows(merged);
   };
 
   const calculateStats = () => {
@@ -117,22 +123,59 @@ export const ReportsScreen: React.FC = () => {
   const unpaidShowsList = monthShows.filter(s => !s.fee.paid && s.status !== 'cancelled');
   const cancelledShowsList = monthShows.filter(s => s.status === 'cancelled');
 
-  // Coletar todos os custos do mês com informações do evento
-  const monthlyCosts: Array<{ name: string; amount: number; date: string; eventTitle: string }> = [];
+  // Coletar todos os custos do mes com informacoes do evento
+  // Prioriza showCosts (novo sistema) sobre costs (legado)
+  const monthlyCosts: Array<{ name: string; amount: number; date: string; eventTitle: string; scope?: string; category?: string }> = [];
   monthShows
-    .filter(s => s.status !== 'cancelled' && s.costs && s.costs.length > 0)
+    .filter(s => s.status !== 'cancelled')
     .forEach(show => {
-      show.costs!.forEach(cost => {
-        monthlyCosts.push({
-          name: cost.name,
-          amount: cost.amount,
-          date: show.date,
-          eventTitle: show.title,
+      if (show.showCosts && show.showCosts.length > 0) {
+        // Novo sistema: apenas custos do owner (event_shared + owner_private)
+        show.showCosts
+          .filter(c => c.scope === 'event_shared' || c.scope === 'owner_private')
+          .forEach(cost => {
+            monthlyCosts.push({
+              name: cost.name,
+              amount: cost.amount,
+              date: show.date,
+              eventTitle: show.title,
+              scope: cost.scope,
+              category: cost.category,
+            });
+          });
+      } else if (show.costs && show.costs.length > 0) {
+        // Legado
+        show.costs.forEach(cost => {
+          monthlyCosts.push({
+            name: cost.name,
+            amount: cost.amount,
+            date: show.date,
+            eventTitle: show.title,
+          });
         });
-      });
+      }
     });
 
   const totalCosts = monthlyCosts.reduce((sum, cost) => sum + cost.amount, 0);
+
+  // Agrupar custos por categoria (quando disponivel)
+  const costsByCategory: Record<string, { label: string; total: number; count: number }> = {};
+  monthlyCosts.forEach(cost => {
+    const key = cost.category || cost.name;
+    if (!costsByCategory[key]) {
+      costsByCategory[key] = { label: key, total: 0, count: 0 };
+    }
+    costsByCategory[key].total += cost.amount;
+    costsByCategory[key].count++;
+  });
+  const categoryList = Object.values(costsByCategory).sort((a, b) => b.total - a.total);
+
+  // Custo medio por evento
+  const avgCostPerEvent = stats.totalShows > 0 ? totalCosts / stats.totalShows : 0;
+  // Margem de lucro media
+  const avgProfitMargin = stats.totalShows > 0
+    ? ((stats.totalRevenue - totalCosts) / stats.totalShows)
+    : 0;
 
   return (
     <ScreenContainer scroll={false}>
@@ -400,6 +443,51 @@ export const ReportsScreen: React.FC = () => {
                 </Text>
                 <Text style={[styles.costsTotalValue, { color: theme.colors.onTertiaryContainer }]}>
                   R$ {totalCosts.toFixed(2)}
+                </Text>
+              </View>
+            </Card.Content>
+          </Card>
+        )}
+
+        {/* Resumo por categoria de custo */}
+        {categoryList.length > 0 && (
+          <Card style={[styles.card, { backgroundColor: theme.colors.surface }]}>
+            <Card.Content>
+              <Text style={[styles.cardTitle, { color: theme.colors.primary }]}>
+                Custos por Categoria
+              </Text>
+
+              {categoryList.map((cat, index) => (
+                <View key={index} style={styles.revenueRow}>
+                  <Text style={[styles.revenueLabel, { color: theme.colors.onSurfaceVariant }]}>
+                    {cat.label} ({cat.count}x):
+                  </Text>
+                  <Text style={[styles.revenueValue, { color: '#F44336' }]}>
+                    R$ {cat.total.toFixed(2)}
+                  </Text>
+                </View>
+              ))}
+
+              <View style={styles.revenueDivider} />
+
+              <View style={styles.revenueRow}>
+                <Text style={[styles.revenueLabel, { color: theme.colors.onSurfaceVariant }]}>
+                  Custo medio por evento:
+                </Text>
+                <Text style={[styles.revenueValue, { color: theme.colors.onSurface }]}>
+                  R$ {avgCostPerEvent.toFixed(2)}
+                </Text>
+              </View>
+
+              <View style={styles.revenueRow}>
+                <Text style={[styles.revenueLabel, { color: theme.colors.onSurfaceVariant }]}>
+                  Lucro medio por evento:
+                </Text>
+                <Text style={[
+                  styles.revenueValue,
+                  { color: avgProfitMargin >= 0 ? '#4CAF50' : '#F44336' }
+                ]}>
+                  R$ {avgProfitMargin.toFixed(2)}
                 </Text>
               </View>
             </Card.Content>

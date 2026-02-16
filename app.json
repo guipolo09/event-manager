@@ -16,14 +16,14 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.guilhermepolo09.nailsapp",
+      "bundleIdentifier": "com.guilhermepolo09.eventmanager",
       "infoPlist": {
-        "NSCalendarsUsageDescription": "Este app precisa acessar seu calendário para criar lembretes de agendamentos.",
-        "NSRemindersUsageDescription": "Este app precisa acessar lembretes para notificar sobre seus agendamentos."
+        "NSCalendarsUsageDescription": "Este app precisa acessar seu calendário para criar lembretes de eventos.",
+        "NSRemindersUsageDescription": "Este app precisa acessar lembretes para notificar sobre seus eventos."
       }
     },
     "android": {
-      "package": "com.guilhermepolo09.nailsapp",
+      "package": "com.guilhermepolo09.eventmanager",
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
@@ -34,14 +34,18 @@
         "WRITE_CALENDAR"
       ]
     },
+    "scheme": "eventmanager",
     "web": {
       "favicon": "./assets/favicon.png",
       "bundler": "metro"
     },
     "extra": {
       "eas": {
-        "projectId": "d3a89413-7d0a-4a6b-93b8-be15fd033211"
+        "projectId": "f9f22db1-47b4-4238-b07e-749f5823affe"
       }
-    }
+    },
+    "plugins": [
+      "expo-web-browser"
+    ]
   }
 }

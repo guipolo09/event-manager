@@ -1,16 +1,9 @@
-// ============================================
-// NAVEGAÇÃO DO APLICATIVO
-// ============================================
-
 import React from 'react';
 import { createStackNavigator } from '@react-navigation/stack';
-import { useTheme as usePaperTheme } from 'react-native-paper';
+import { useTheme as usePaperTheme, ActivityIndicator } from 'react-native-paper';
+import { View, StyleSheet } from 'react-native';
 import {
   HomeScreen,
-  ServicesScreen,
-  CreateServiceScreen,
-  ScheduleScreen,
-  CreateScheduleScreen,
   SettingsScreen,
   VenuesScreen,
   CreateVenueScreen,
@@ -18,14 +11,27 @@ import {
   CreateArtistScreen,
   ShowsScreen,
   CreateShowScreen,
+  SharedShowsScreen,
+  CreateSharedShowScreen,
   ReportsScreen,
+  LoginScreen,
+  RegisterScreen,
+  ForgotPasswordScreen,
+  ResetPasswordScreen,
+  ContactsScreen,
+  ShowParticipantsScreen,
+  NotificationsScreen,
+  ProfileScreen,
+  ParticipantShowScreen,
 } from '../screens';
+import { useAuth } from '../hooks/useAuth';
 import type { RootStackParamList } from '../types';
 
 const Stack = createStackNavigator<RootStackParamList>();
 
 export const AppNavigator: React.FC = () => {
   const theme = usePaperTheme();
+  const { state, passwordRecovery } = useAuth();
 
   const screenOptions = {
     headerStyle: {
@@ -41,112 +47,147 @@ export const AppNavigator: React.FC = () => {
     headerBackTitleVisible: false,
   };
 
+  if (state.loading || !state.initialized) {
+    return (
+      <View style={[styles.splash, { backgroundColor: theme.colors.background }]}>
+        <ActivityIndicator size="large" color={theme.colors.primary} />
+      </View>
+    );
+  }
+
+  // Tela de redefinição de senha (após clicar no link do email)
+  if (state.user && passwordRecovery) {
+    return (
+      <Stack.Navigator screenOptions={screenOptions}>
+        <Stack.Screen
+          name="ResetPassword"
+          component={ResetPasswordScreen}
+          options={{ title: 'Redefinir Senha', headerLeft: () => null }}
+        />
+      </Stack.Navigator>
+    );
+  }
+
   return (
     <Stack.Navigator screenOptions={screenOptions}>
-      <Stack.Screen
-        name="Home"
-        component={HomeScreen}
-        options={{
-          headerShown: false,
-        }}
-      />
-
-      <Stack.Screen
-        name="Services"
-        component={ServicesScreen}
-        options={{
-          title: 'Serviços',
-        }}
-      />
-
-      <Stack.Screen
-        name="CreateService"
-        component={CreateServiceScreen}
-        options={({ route }) => ({
-          title: route.params?.serviceId ? 'Editar Serviço' : 'Novo Serviço',
-        })}
-      />
-
-      <Stack.Screen
-        name="Schedule"
-        component={ScheduleScreen}
-        options={{
-          title: 'Agendamentos',
-        }}
-      />
-
-      <Stack.Screen
-        name="CreateSchedule"
-        component={CreateScheduleScreen}
-        options={{
-          title: 'Novo Agendamento',
-        }}
-      />
-
-      <Stack.Screen
-        name="Settings"
-        component={SettingsScreen}
-        options={{
-          title: 'Configurações',
-        }}
-      />
-
-      {/* Novas telas para eventos */}
-      <Stack.Screen
-        name="Venues"
-        component={VenuesScreen}
-        options={{
-          title: 'Locais',
-        }}
-      />
-
-      <Stack.Screen
-        name="CreateVenue"
-        component={CreateVenueScreen}
-        options={({ route }) => ({
-          title: route.params?.venueId ? 'Editar Local' : 'Novo Local',
-        })}
-      />
-
-      <Stack.Screen
-        name="Artists"
-        component={ArtistsScreen}
-        options={{
-          title: 'Artistas',
-        }}
-      />
-
-      <Stack.Screen
-        name="CreateArtist"
-        component={CreateArtistScreen}
-        options={({ route }) => ({
-          title: route.params?.artistId ? 'Editar Artista' : 'Novo Artista',
-        })}
-      />
-
-      <Stack.Screen
-        name="Shows"
-        component={ShowsScreen}
-        options={{
-          title: 'Eventos',
-        }}
-      />
-
-      <Stack.Screen
-        name="CreateShow"
-        component={CreateShowScreen}
-        options={({ route }) => ({
-          title: route.params?.showId ? 'Editar Evento' : 'Novo Evento',
-        })}
-      />
-
-      <Stack.Screen
-        name="Reports"
-        component={ReportsScreen}
-        options={{
-          title: 'Relatórios',
-        }}
-      />
+      {state.user ? (
+        <>
+          <Stack.Screen
+            name="Home"
+            component={HomeScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="Settings"
+            component={SettingsScreen}
+            options={{ title: 'Configurações' }}
+          />
+          <Stack.Screen
+            name="Venues"
+            component={VenuesScreen}
+            options={{ title: 'Locais' }}
+          />
+          <Stack.Screen
+            name="CreateVenue"
+            component={CreateVenueScreen}
+            options={({ route }) => ({
+              title: route.params?.venueId ? 'Editar Local' : 'Novo Local',
+            })}
+          />
+          <Stack.Screen
+            name="Artists"
+            component={ArtistsScreen}
+            options={{ title: 'Artistas' }}
+          />
+          <Stack.Screen
+            name="CreateArtist"
+            component={CreateArtistScreen}
+            options={({ route }) => ({
+              title: route.params?.artistId ? 'Editar Artista' : 'Novo Artista',
+            })}
+          />
+          <Stack.Screen
+            name="Shows"
+            component={ShowsScreen}
+            options={{ title: 'Meus Eventos' }}
+          />
+          <Stack.Screen
+            name="CreateShow"
+            component={CreateShowScreen}
+            options={({ route }) => ({
+              title: route.params?.showId ? 'Editar Evento' : 'Novo Evento',
+            })}
+          />
+          <Stack.Screen
+            name="SharedShows"
+            component={SharedShowsScreen}
+            options={{ title: 'Eventos Compartilhados' }}
+          />
+          <Stack.Screen
+            name="CreateSharedShow"
+            component={CreateSharedShowScreen}
+            options={({ route }) => ({
+              title: route.params?.showId ? 'Editar Evento Compartilhado' : 'Novo Evento Compartilhado',
+            })}
+          />
+          <Stack.Screen
+            name="ParticipantShow"
+            component={ParticipantShowScreen}
+            options={{ title: 'Detalhes do Evento' }}
+          />
+          <Stack.Screen
+            name="Reports"
+            component={ReportsScreen}
+            options={{ title: 'Relatórios' }}
+          />
+          <Stack.Screen
+            name="Contacts"
+            component={ContactsScreen}
+            options={{ title: 'Contatos' }}
+          />
+          <Stack.Screen
+            name="ShowParticipants"
+            component={ShowParticipantsScreen}
+            options={{ title: 'Participantes' }}
+          />
+          <Stack.Screen
+            name="Notifications"
+            component={NotificationsScreen}
+            options={{ title: 'Notificações' }}
+          />
+          <Stack.Screen
+            name="Profile"
+            component={ProfileScreen}
+            options={{ title: 'Meu Perfil' }}
+          />
+        </>
+      ) : (
+        <>
+          <Stack.Screen
+            name="Login"
+            component={LoginScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="Register"
+            component={RegisterScreen}
+            options={{ title: 'Criar Conta' }}
+          />
+          <Stack.Screen
+            name="ForgotPassword"
+            component={ForgotPasswordScreen}
+            options={{ title: 'Recuperar Senha' }}
+          />
+        </>
+      )}
     </Stack.Navigator>
   );
 };
+
+const styles = StyleSheet.create({
+  splash: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+});
